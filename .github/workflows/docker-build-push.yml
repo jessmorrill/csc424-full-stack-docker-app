@@ -1,11 +1,9 @@
 name: Build and Push Docker Images
 
 on:
-  pull_request:
+  push:
     branches:
-      - feature/load-balancer
-    types:
-      - closed
+      - main
 
 jobs:
   build-and-push:
@@ -65,7 +63,7 @@ jobs:
           DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
         run: |
           mkdir -p ~/app/deploy
-          curl -fsSL -o ~/app/deploy/docker-compose.yml https://raw.githubusercontent.com/innoetech-dev/my-full-stack-docker-app/feature/load-balancer/ci_docker-compose.yml
+          curl -fsSL -o ~/app/deploy/docker-compose.yml "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/ci_docker-compose.yml"
           cd ~/app/deploy
           sed -i "s|YOUR_DOCKERHUB_USERNAME|$DOCKER_USER|g" docker-compose.yml
           sed -i "s|YOUR_SHA|$SHA|g" docker-compose.yml
