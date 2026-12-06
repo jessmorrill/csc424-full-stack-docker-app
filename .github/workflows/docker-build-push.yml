@@ -1,13 +1,18 @@
 name: Build and Push Docker Images
 
 on:
-  push:
+  pull_request:
     branches:
-      - main
+      - qa
+    types:
+      - closed
 
 jobs:
   build-and-push:
+    if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
+    outputs:
+      sha_short: ${{ steps.vars.outputs.sha_short }}
 
     steps:
       - name: Checkout code
@@ -49,12 +54,11 @@ jobs:
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/nginx:latest
             ${{ secrets.DOCKERHUB_USERNAME }}/nginx:${{ steps.vars.outputs.sha_short }}
-    outputs:
-      sha_short: ${{ steps.vars.outputs.sha_short }}
-
   deploy:
     runs-on: self-hosted
     needs: build-and-push
+    outputs:
+      sha_short: ${{ steps.vars.outputs.sha_short }}
     steps:
       - name: Pull and redeploy
         env:
@@ -62,7 +66,7 @@ jobs:
           DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
         run: |
           mkdir -p ~/app/deploy
-          curl -fsSL -o ~/app/deploy/docker-compose.yml "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/ci_docker-compose.yml"
+          curl -o ~/app/deploy/docker-compose.yml https://raw.githubusercontent.com/innoetech-dev/my-full-stack-docker-app/refs/heads/feature/pipeline/ci_docker-compose.yml
           cd ~/app/deploy
           sed -i "s|YOUR_DOCKERHUB_USERNAME|$DOCKER_USER|g" docker-compose.yml
           sed -i "s|YOUR_SHA|$SHA|g" docker-compose.yml
